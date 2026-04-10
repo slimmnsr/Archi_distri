@@ -5,7 +5,7 @@ from pyspark.sql.functions import col, from_csv, window, trim
 spark = SparkSession.builder.appName("AnalyseSessionsTempsReel").getOrCreate()
 spark.sparkContext.setLogLevel("WARN")
 
-csv_schema = "user_id STRING, timestamp STRING, platform STRING, action STRING, session_id STRING, device STRING, country STRING, age_group STRING, lifestyle STRING, topic STRING, duration_sec STRING, sentiment STRING"
+schema_csv = "user_id STRING, timestamp STRING, platform STRING, action STRING, session_id STRING, device STRING, country STRING, age_group STRING, lifestyle STRING, topic STRING, duration_sec STRING, sentiment STRING"
 
 # Lecture du flux Kafka
 df = spark.readStream \
@@ -16,15 +16,15 @@ df = spark.readStream \
     .load()
 
 # Formatage des données
-parsed_df = df.selectExpr("CAST(value AS STRING) as csv_line") \
-    .withColumn("data", from_csv(col("csv_line"), csv_schema)) \
+df_analysé = df.selectExpr("CAST(value AS STRING) as csv_line") \
+    .withColumn("data", from_csv(col("csv_line"), schema_csv)) \
     .select("data.*")
 
-prepared_df = parsed_df \
+df_préparé = df_analysé \
     .withColumn("timestamp", trim(col("timestamp")).cast("timestamp"))
 
 # Regroupement par fenêtre d'une minute et par session_id pour mesurer l'engagement
-sessions_activity_df = prepared_df \
+df_activité = df_préparé \
     .withWatermark("timestamp", "2 minutes") \
     .groupBy(
         window(col("timestamp"), "1 minute"),
@@ -33,13 +33,13 @@ sessions_activity_df = prepared_df \
     .count()
 
 # Aplatir le schéma pour la compatibilité CSV
-flattened_df = sessions_activity_df \
+df_aplatie = df_activité \
     .withColumn("window_start", col("window.start")) \
     .withColumn("window_end", col("window.end")) \
     .drop("window")
 
-# Écriture dans HDFS
-query = flattened_df.coalesce(1).writeStream \
+# Ecriture dans HDFS
+query = df_aplatie.coalesce(1).writeStream \
     .outputMode("append") \
     .format("csv") \
     .option("path", "hdfs://hdfs-namenode:9000/data/session_stream") \

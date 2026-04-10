@@ -5,7 +5,7 @@ from pyspark.sql.functions import col, from_csv, window, avg, trim
 spark = SparkSession.builder.appName("SurveillanceSentimentThematique").getOrCreate()
 spark.sparkContext.setLogLevel("WARN")
 
-csv_schema = "user_id STRING, timestamp STRING, platform STRING, action STRING, session_id STRING, device STRING, country STRING, age_group STRING, lifestyle STRING, topic STRING, duration_sec STRING, sentiment STRING"
+schema_csv = "user_id STRING, timestamp STRING, platform STRING, action STRING, session_id STRING, device STRING, country STRING, age_group STRING, lifestyle STRING, topic STRING, duration_sec STRING, sentiment STRING"
 
 # Lecture du flux Kafka
 df = spark.readStream \
@@ -16,16 +16,16 @@ df = spark.readStream \
     .load()
 
 # Formatage et conversion des types
-parsed_df = df.selectExpr("CAST(value AS STRING) as csv_line") \
-    .withColumn("data", from_csv(col("csv_line"), csv_schema)) \
+df_analysé = df.selectExpr("CAST(value AS STRING) as csv_line") \
+    .withColumn("data", from_csv(col("csv_line"), schema_csv)) \
     .select("data.*")
 
-prepared_df = parsed_df \
+df_préparé = df_analysé \
     .withColumn("timestamp", trim(col("timestamp")).cast("timestamp")) \
     .withColumn("sentiment", trim(col("sentiment")).cast("double"))
 
 # Calcul de la moyenne des sentiments par thématique sur une fenêtre de 5 minutes
-sentiment_df = prepared_df \
+df_sentiment = df_préparé \
     .withWatermark("timestamp", "5 minutes") \
     .groupBy(
         window(col("timestamp"), "5 minutes", "1 minute"),
@@ -34,13 +34,13 @@ sentiment_df = prepared_df \
     .agg(avg(col("sentiment")).alias("sentiment_moyen"))
 
 # Aplatir le schéma
-flattened_df = sentiment_df \
+df_aplatie = df_sentiment \
     .withColumn("window_start", col("window.start")) \
     .withColumn("window_end", col("window.end")) \
     .drop("window")
 
-# Écriture dans HDFS
-query = flattened_df.coalesce(1).writeStream \
+# Ecriture dans HDFS
+query = df_aplatie.coalesce(1).writeStream \
     .outputMode("append") \
     .format("csv") \
     .option("path", "hdfs://hdfs-namenode:9000/user/data/sentiment_topic_stream") \
