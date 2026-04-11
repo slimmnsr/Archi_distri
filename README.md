@@ -43,17 +43,24 @@ Comme on utilise Kafka avec Spark, il faut injecter le package Spark-Kafka au la
 # Pour l'analyse de sentiment :
 docker exec -it spark-master spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.4.0 /opt/spark-apps/stream_sentiment_topic.py
 
-# Pour lister tout ce qu'il y a dans ton dossier de résultats :
+# Pour lister tout ce qu'il y a dans le dossier de résultats :
 docker exec -it hdfs-client hdfs dfs -ls /user/data/sentiment_topic_stream/
 
-# Pour afficher le contenu des fichiers CSV dans ton terminal :
+# Pour afficher le contenu des fichiers CSV dans le terminal :
 docker exec -it hdfs-client hdfs dfs -cat /user/data/sentiment_topic_stream/part-*.csv
+# ou
+docker exec -it hdfs-client hdfs dfs -cat /user/data/sentiment_topic_stream/part-00000-00ee919d-d1c5-461b-961b-682ebf98082e-c000.csv
 
 
 # Ou pour l'analyse de l'engagement des sessions :
 docker exec -it spark-master spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.4.0 /opt/spark-apps/stream_sessions_engagement.py
+
+# Pour lister tout ce qu'il y a dans le dossier de résultats :
+docker exec -it hdfs-client hdfs dfs -ls /user/data/sessions_engagement_stream/
+
+# Pour afficher le contenu des fichiers CSV dans le terminal :
+docker exec -it hdfs-client hdfs dfs -cat /user/data/sessions_engagement_stream/part-*.csv
 ```
-Le processus restera en écoute et affichera les résultats agrégés en temps réel dans la console.
 
 Vous pouvez également vérifier les logs du générateur de données dans un autre terminal avec :
 

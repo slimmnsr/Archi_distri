@@ -32,7 +32,7 @@ df_activité = df_préparé \
     ) \
     .count()
 
-# Aplatir le schéma pour la compatibilité CSV
+# Aplatir le schéma
 df_aplatie = df_activité \
     .withColumn("window_start", col("window.start")) \
     .withColumn("window_end", col("window.end")) \
@@ -42,8 +42,8 @@ df_aplatie = df_activité \
 query = df_aplatie.coalesce(1).writeStream \
     .outputMode("append") \
     .format("csv") \
-    .option("path", "hdfs://hdfs-namenode:9000/data/session_stream") \
-    .option("checkpointLocation", "hdfs://hdfs-namenode:9000/checkpoints/session_stream") \
+    .option("path", "hdfs://hdfs-namenode:9000/user/data/sessions_engagement_stream") \
+    .option("checkpointLocation", "hdfs://hdfs-namenode:9000/user/data/checkpoints/sessions_engagement_stream") \
     .start()
 
 query.awaitTermination()
